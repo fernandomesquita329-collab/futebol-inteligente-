@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Futebol Inteligente</title>
+<style>
+*{box-sizing:border-box}
+body{background:#08111f;color:white;font-family:Arial,sans-serif;margin:0;padding:18px}
+h1{color:#39e58c;text-align:center;font-size:28px}
+h2{font-size:19px}
+.card{background:#152338;border-radius:16px;padding:18px;margin:15px 0}
+.valor{font-size:32px;color:#39e58c;font-weight:bold}
+input,button{width:100%;padding:14px;margin:6px 0;border:0;border-radius:9px;font-size:16px}
+input{background:#24354b;color:white}
+button{background:#39e58c;color:#08111f;font-weight:bold}
+.perda{background:#ff6464}
+small{color:#aabbd0}
+.agente{padding:12px 0;border-bottom:1px solid #304158}
+.estado{color:#ffca70;font-size:13px}
+</style>
+</head>
+<body>
+
+<h1>⚽ Futebol Inteligente</h1>
+<p style="text-align:center">O meu centro de análise de futebol</p>
+
+<div class="card">
+<small>Banca virtual</small>
+<div class="valor" id="banca">1000,00 €</div>
+<p>Lucro realizado: <span id="lucro">0,00 €</span></p>
+<p>ROI: <span id="roi">0,00%</span></p>
+<p>Simulações: <span id="total">0</span></p>
+</div>
+
+<div class="card">
+<h2>Nova simulação</h2>
+<p>Liga Portuguesa</p>
+<p>Mercado: Mais de 2,5 golos</p>
+<input id="jogo" placeholder="Nome do jogo">
+<input id="odd" type="number" step="0.01" min="1.01" placeholder="Odd decimal">
+<p>Valor virtual: 10 €</p>
+<button onclick="adicionar()">Registar simulação</button>
+</div>
+
+<div class="card">
+<h2>Histórico</h2>
+<div id="historico"></div>
+</div>
+
+<div class="card">
+<h2>Os meus 7 agentes</h2>
+<div id="agentes"></div>
+</div>
+
+<div class="card">
+<small>Modo de demonstração. Sem dinheiro real, dados em direto ou apostas automáticas. Os agentes ainda não estão ativos. Os registos ficam guardados neste navegador.</small>
+</div>
+
+<script>
+let dados=[];
+try{
+dados=JSON.parse(localStorage.getItem('fi_v1')||'[]');
+if(!Array.isArray(dados))dados=[];
+}catch(e){dados=[];}
+
+function euros(n){
+return n.toLocaleString('pt-PT',{
+style:'currency',currency:'EUR'
+});
+}
+
+function saldo(){
+return 1000+dados.reduce((s,a)=>
+s-10+(a.estado==='Ganha'?10*a.odd:0),0);
+}
+
+function guardar(){
+localStorage.setItem('fi_v1',JSON.stringify(dados));
+}
+
+function adicionar(){
+const jogo=document.getElementById('jogo').value.trim();
+const odd=Number(document.getElementById('odd').value);
+
+if(!jogo||!Number.isFinite(odd)||odd<=1){
+alert('Preenche o jogo e uma odd superior a 1.');
+return;
+}
+
+if(saldo()<10){
+alert('Banca virtual insuficiente.');
+return;
+}
+
+dados.unshift({
+jogo:jogo,
+odd:odd,
+estado:'Pendente'
+});
+
+guardar();
+document.getElementById('jogo').value='';
+document.getElementById('odd').value='';
+mostrar();
+}
+
+function resultado(i,estado){
+if(dados[i].estado!=='Pendente')return;
+dados[i].estado=estado;
+guardar();
+mostrar();
+}
+
+function mostrar(){
+const terminadas=dados.filter(a=>a.estado!=='Pendente');
+
+const lucro=terminadas.reduce((s,a)=>
+s+(a.estado==='Ganha'?10*(a.odd-1):-10),0);
+
+const roi=terminadas.length?
+lucro/(terminadas.length*10)*100:0;
+
+document.getElementById('banca').textContent=euros(saldo());
+document.getElementById('lucro').textContent=euros(lucro);
+document.getElementById('roi').textContent=roi.toFixed(2)+'%';
+document.getElementById('total').textContent=dados.length;
+
+const lista=document.getElementById('historico');
+lista.replaceChildren();
+
+if(!dados.length){
+lista.textContent='Ainda não existem simulações.';
+}
+
+dados.forEach((a,i)=>{
+const caixa=document.createElement('div');
+caixa.className='agente';
+
+const nome=document.createElement('strong');
+nome.textContent=a.jogo;
+caixa.appendChild(nome);
+
+const info=document.createElement('p');
+info.textContent='Odd: '+a.odd+' | '+a.estado;
+caixa.appendChild(info);
+
+if(a.estado==='Pendente'){
+const ganha=document.createElement('button');
+ganha.textContent='Ganha';
+ganha.onclick=()=>resultado(i,'Ganha');
+caixa.appendChild(ganha);
+
+const perde=document.createElement('button');
+perde.className='perda';
+perde.textContent='Perdida';
+perde.onclick=()=>resultado(i,'Perdida');
+caixa.appendChild(perde);
+}
+
+lista.appendChild(caixa);
+});
+}
+
+const agentes=[
+'Agente 1 — Análise de golos',
+'Agente 2 — Ambas marcam',
+'Agente 3 — Resultado final',
+'Agente 4 — Análise de cantos',
+'Agente 5 — Estatísticas',
+'Agente 6 — Gestão de risco',
+'Agente 7 — Coordenação geral'
+];
+
+agentes.forEach(nome=>{
+const div=document.createElement('div');
+div.className='agente';
+const titulo=document.createElement('strong');
+titulo.textContent=nome;
+div.appendChild(titulo);
+const estado=document.createElement('p');
+estado.className='estado';
+estado.textContent='A aguardar ativação';
+div.appendChild(estado);
+document.getElementById('agentes').appendChild(div);
+});
+
+mostrar();
+</script>
+
+</body>
+</html>
